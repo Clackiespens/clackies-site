@@ -131,12 +131,24 @@ h1{font-size:clamp(50px,7.4vw,100px);line-height:.94;padding-bottom:.12em}
 .votes{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
 .votes button{font-weight:700;font-size:18px;cursor:pointer;border:2px solid #35203f;background:none;border-radius:99px;min-height:50px;padding:10px 20px}
 .votes button[aria-pressed=true]{background:#35203f;color:#fff}
+.sets{list-style:none;margin:0 0 44px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.sets li{display:flex;flex-direction:column;border-radius:28px;overflow:hidden;background:#f6f0f9}
+.sets li.on{box-shadow:0 0 0 4px #35203f}
+.sets img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.sets h3{font-size:clamp(22px,2.1vw,28px);padding:18px 18px 4px}
+.sets .price{padding:0 18px;font-weight:700;font-size:20px}
+.sets .what{padding:8px 18px 18px;line-height:1.4;flex:1}
+.sets button{margin:0 18px 18px;font-weight:700;cursor:pointer;border:2px solid #35203f;background:none;border-radius:99px;min-height:48px;padding:8px 14px}
+.sets button:hover{background:#fff}
+.sets button[aria-pressed=true]{background:#35203f;color:#fff}
+@media(max-width:1000px){.sets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sets{grid-template-columns:minmax(0,1fr)}}
 details{border-bottom:2px solid #35203f}
 summary{cursor:pointer;font-weight:700;font-size:21px;line-height:1.35;padding:18px 0}
 details p{padding:0 0 22px;font-size:18px;max-width:36em}
 footer .in{padding:40px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px}
 footer p{color:#e6d9ea;max-width:36em}
-@media(max-width:820px){.js .menu{display:block}.bar{gap:6px;padding:8px 20px;min-height:64px}.bar .logo{font-size:29px;gap:8px}.bar .logo img{width:38px;height:38px}.cta{min-height:46px;padding:8px 16px;font-size:16px}
+@media(max-width:960px){.js .menu{display:block}.bar{gap:6px;padding:8px 20px;min-height:64px}.bar .logo{font-size:29px;gap:8px}.bar .logo img{width:38px;height:38px}.cta{min-height:46px;padding:8px 16px;font-size:16px}
 .bar nav{position:absolute;left:0;right:0;top:100%;background:#fff;flex-direction:column;gap:0;padding:0 20px 12px;border-bottom:3px solid #35203f}.js .bar nav{display:none}.js .open nav{display:flex}.bar nav a{font-size:20px;padding:12px 0;border-top:2px solid #eee6f1}[id]{scroll-margin-top:64px}}
 @media(max-width:350px){.bar .logo img{display:none}.strip{font-size:14px;padding:9px 12px}}
 @media(max-width:600px){.keys{gap:26px 6px}.keys li{flex:0 0 calc((100% - 12px)/3)}.keys h3{font-size:16px;margin-top:6px}.in{padding:64px 24px}.show{height:520px}}
@@ -148,7 +160,7 @@ footer p{color:#e6d9ea;max-width:36em}
 <p class="strip">Coming soon. The email list hears first.</p>
 <header id="bar"><div class="bar">
 <a class="logo" href="<?php echo esc_url( $home ); ?>"><img src="<?php echo $img( 'icon-512.png' ); ?>" alt="" width="512" height="512">clackies</a>
-<nav id="nav" aria-label="Main"><a href="#pen">The pen</a><a href="#moods">Moods</a><a href="#pocket">Keychains</a><a href="#vote">Vote</a><a href="#questions">Questions</a></nav>
+<nav id="nav" aria-label="Main"><a href="#pen">The pen</a><a href="#moods">Moods</a><a href="#pocket">Keychains</a><a href="#sets">Sets</a><a href="#vote">Vote</a><a href="#questions">Questions</a></nav>
 <a class="btn cta" href="#email-top" data-join>Join the list</a>
 <button type="button" class="menu" id="menu" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#35203f" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 7h20M3 13h20M3 19h20"/></svg></button>
 </div></header>
@@ -174,6 +186,10 @@ footer p{color:#e6d9ea;max-width:36em}
 <ul class="cards"><?php foreach ( $moods as $id => $m ) : ?><li style="background:<?php echo $m[2]; ?>"><div><img loading="lazy" src="<?php echo $img( "top-$id.webp" ); ?>" alt="<?php echo esc_attr( $m[0] . ' pen topper' ); ?>" width="639" height="630"></div><h3><?php echo esc_html( $m[0] ); ?></h3><p><?php echo esc_html( $m[3] ); ?></p></li><?php endforeach; ?></ul></div></section>
 <section class="blue" id="pocket"><div class="in"><div class="head"><h2>Same moods. Now with legs.</h2><p class="lead">Pocket Clackies hang off your keys. Press a head and it clicks. Try one.</p></div>
 <ul class="keys"><?php foreach ( $moods as $id => $m ) : ?><li><button type="button" data-key aria-label="<?php echo esc_attr( 'Click the ' . $m[0] . ' keychain' ); ?>"><img loading="lazy" src="<?php echo $img( "key-body-$id.webp" ); ?>" alt="" width="420" height="740"><img class="h" loading="lazy" src="<?php echo $img( "key-head-$id.webp" ); ?>" alt="" width="420" height="740"></button><h3><?php echo esc_html( $m[0] ); ?></h3></li><?php endforeach; ?></ul></div></section>
+<section id="sets"><div class="in"><div class="head"><h2>Which one would you get?</h2><p class="lead">Nothing’s for sale yet. Pick your favourite so we know what to make first.</p></div>
+<ul class="sets"><?php foreach ( clackies_sets() as $id => $x ) : ?><li><img loading="lazy" src="<?php echo $img( "set-$id.webp" ); ?>" alt="" width="1000" height="750"><h3><?php echo esc_html( $x[0] ); ?></h3><p class="price"><?php echo esc_html( $x[1] ); ?></p><p class="what"><?php echo esc_html( $x[2] ); ?></p><button type="button" aria-pressed="false" data-pick="<?php echo $id; ?>" data-name="<?php echo esc_attr( $x[0] ); ?>" aria-label="<?php echo esc_attr( "I’d get this: $x[0]" ); ?>">I’d get this</button></li><?php endforeach; ?></ul>
+<?php $form( 'email-set', 'Pick one, then add your email to count it.' ); ?>
+<p class="fine" style="margin-top:10px">Planned prices in US dollars. They may change before launch.</p></div></section>
 <section class="yellow" id="vote"><div class="in cols">
 <div style="flex:1 1 320px;min-width:0"><h2>You pick the next one.</h2><p class="lead" style="margin-top:16px">Vote for the mood you’re in most. The winner gets made.</p></div>
 <div style="flex:1 1 420px;min-width:0"><div class="votes" role="group" aria-label="Vote for the next mood"><?php foreach ( clackies_votes() as $v ) echo '<button type="button" aria-pressed="false" data-vote="' . esc_attr( $v ) . '">' . esc_html( $v ) . '</button>'; ?></div>
@@ -215,6 +231,14 @@ k.addEventListener('pointerdown',function(){k.classList.add('down');tick(1700)})
 ['pointerup','pointerleave','pointercancel'].forEach(function(e){k.addEventListener(e,off)});
 k.addEventListener('click',function(e){if(e.detail===0)tick(1700)});
 });
+var pick='',pickName='';
+$('[data-pick]').forEach(function(b){b.onclick=function(){
+pick=b.dataset.pick;pickName=b.dataset.name;
+$('[data-pick]').forEach(function(x){x.setAttribute('aria-pressed',x===b);x.textContent=x===b?'Picked':'I’d get this';x.parentNode.classList.toggle('on',x===b)});
+var l=document.querySelector('label[for=email-set]'),q=l.getBoundingClientRect();
+l.textContent=pickName+'. Good pick. Add your email to count it.';
+if(q.top<90||q.bottom>innerHeight-120)l.scrollIntoView({block:'center'});
+}});
 var vote='';
 $('[data-vote]').forEach(function(b){b.onclick=function(){vote=b.dataset.vote;$('[data-vote]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});document.querySelector('label[for=email-vote]').textContent=vote+'. Same. Add your email to count your vote.'}});
 $('[data-signup]').forEach(function(f){f.addEventListener('submit',function(e){
@@ -222,9 +246,9 @@ e.preventDefault();var i=f.elements.email,m=f.querySelector('.msg'),b=f.querySel
 i.value=i.value.trim();m.textContent='';
 if(!i.value||!i.checkValidity()){m.textContent='Add a full email, like you@work.com.';i.focus();return}
 b.disabled=true;b.textContent='Saving';
-fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:i.value,vote:vote,website:f.elements.website.value})})
+fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:i.value,vote:vote,pick:pick,website:f.elements.website.value})})
 .then(function(r){return r.json().then(function(d){if(!r.ok)throw d})})
-.then(function(){m.textContent=vote?'You’re on the list, and your vote for '+vote+' counts.':'You’re on the list. Back to pretending to work.';i.value=''})
+.then(function(){var got=[];if(pick)got.push('your pick ('+pickName+')');if(vote)got.push('your vote for '+vote);m.textContent=got.length?'You’re on the list, and '+got.join(' and ')+(got.length>1?' count.':' counts.'):'You’re on the list. Back to pretending to work.';i.value=''})
 .catch(function(d){m.textContent=d&&d.code&&d.message&&/^(slow_down|bad_email|not_saved)$/.test(d.code)?d.message:'That didn’t save. Check your connection and try again.'})
 .then(function(){b.disabled=false;b.textContent='Tell me first'});
 })});

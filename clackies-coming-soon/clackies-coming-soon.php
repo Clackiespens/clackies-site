@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Clackies Coming Soon
  * Description: Shows the Clackies coming-soon page as your home page and saves email signups and votes. See "Clackies" in the left menu.
- * Version: 1.4.1
+ * Version: 1.5.0
  * Update URI: https://github.com/clackies/clackies-coming-soon
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -10,11 +10,20 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-const CLACKIES_VERSION = '1.4.1';
+const CLACKIES_VERSION = '1.5.0';
 
 function clackies_table() { global $wpdb; return $wpdb->prefix . 'clackies_signups'; }
 
 function clackies_votes() { return array( 'Hangry', 'Passive Aggressive', 'Socially Drained', 'Main Character', 'Monday' ); }
+
+function clackies_sets() {
+	return array(
+		'starter' => array( 'Starter Set', '$24', 'One keychain body and three moods. Swap heads when the day turns.' ),
+		'heads'   => array( 'Head Pack', '$15', 'Three more moods for the body you already have.' ),
+		'gift'    => array( 'The Whole Mood', '$45', 'A pen, a keychain and all five moods in one box.' ),
+		'office'  => array( 'Office Pack', '10 or more', 'Your team colour, with your logo on every belly.' ),
+	);
+}
 
 function clackies_moods() {
 	return array(
@@ -40,12 +49,16 @@ function clackies_activate() {
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   email varchar(190) NOT NULL,
   vote varchar(40) NOT NULL DEFAULT '',
+  pick varchar(20) NOT NULL DEFAULT '',
   created datetime NOT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY email (email)
 ) $c;" );
+	update_option( 'clackies_db', 2 );
 	clackies_clear_cache();
 }
+/* A one-click update doesn't re-activate the plugin, so bring the table up to date here. */
+add_action( 'init', function () { if ( (int) get_option( 'clackies_db' ) < 2 ) clackies_activate(); } );
 register_activation_hook( __FILE__, 'clackies_activate' );
 register_deactivation_hook( __FILE__, 'clackies_clear_cache' );
 
@@ -89,12 +102,16 @@ function clackies_signup( WP_REST_Request $r ) {
 	$vote = (string) $r->get_param( 'vote' );
 	if ( ! in_array( $vote, clackies_votes(), true ) ) $vote = '';
 
+	$pick = (string) $r->get_param( 'pick' );
+	if ( ! array_key_exists( $pick, clackies_sets() ) ) $pick = '';
+
 	$t  = clackies_table();
 	$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE email = %s", $email ) );
 	if ( $id ) {
-		$done = $vote ? $wpdb->update( $t, array( 'vote' => $vote ), array( 'id' => $id ) ) : 1;
+		$new  = array_filter( array( 'vote' => $vote, 'pick' => $pick ) );
+		$done = $new ? $wpdb->update( $t, $new, array( 'id' => $id ) ) : 1;
 	} else {
-		$done = $wpdb->insert( $t, array( 'email' => $email, 'vote' => $vote, 'created' => current_time( 'mysql' ) ) );
+		$done = $wpdb->insert( $t, array( 'email' => $email, 'vote' => $vote, 'pick' => $pick, 'created' => current_time( 'mysql' ) ) );
 	}
 	if ( false === $done ) return new WP_Error( 'not_saved', 'That didn’t save. Please try again.', array( 'status' => 500 ) );
 	return $ok;
@@ -167,9 +184,11 @@ add_action( 'admin_post_clackies_csv', function () {
 	header( 'Content-Type: text/csv; charset=utf-8' );
 	header( 'Content-Disposition: attachment; filename="clackies-signups.csv"' );
 	$out = fopen( 'php://output', 'w' );
-	fputcsv( $out, array( 'Email', 'Vote', 'Signed up' ), ',', '"', '' );
-	foreach ( $wpdb->get_results( 'SELECT email, vote, created FROM ' . clackies_table() . ' ORDER BY id DESC', ARRAY_N ) as $row ) {
+	fputcsv( $out, array( 'Email', 'Would buy', 'Vote', 'Signed up' ), ',', '"', '' );
+	foreach ( $wpdb->get_results( 'SELECT email, pick, vote, created FROM ' . clackies_table() . ' ORDER BY id DESC', ARRAY_N ) as $row ) {
 		if ( preg_match( '/^[=+\-@]/', $row[0] ) ) $row[0] = "'" . $row[0]; // Stops a spreadsheet treating it as a formula.
+		$sets   = clackies_sets();
+		$row[1] = isset( $sets[ $row[1] ] ) ? $sets[ $row[1] ][0] : '';
 		fputcsv( $out, $row, ',', '"', '' );
 	}
 	exit;
@@ -189,6 +208,14 @@ function clackies_admin() {
 	if ( 'deleted' === $done ) echo '<div class="notice notice-success"><p>Signup deleted.</p></div>';
 	echo '<p style="font-size:16px"><strong>' . esc_html( number_format_i18n( $total ) ) . '</strong> ' . ( 1 === $total ? 'person' : 'people' ) . ' on the list. <a href="' . esc_url( home_url( '/' ) ) . '">See the page</a></p>';
 	if ( $total ) echo '<p><a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=clackies_csv' ), 'clackies_csv' ) ) . '">Download as a spreadsheet (CSV)</a></p>';
+	$sets  = clackies_sets();
+	$picks = $wpdb->get_results( "SELECT pick, COUNT(*) AS n FROM $t WHERE pick <> '' GROUP BY pick ORDER BY n DESC" );
+	echo '<h2>What people would buy</h2>';
+	if ( $picks ) {
+		echo '<ul>';
+		foreach ( $picks as $p ) echo '<li>' . esc_html( isset( $sets[ $p->pick ] ) ? $sets[ $p->pick ][0] : $p->pick ) . ': <strong>' . (int) $p->n . '</strong></li>';
+		echo '</ul>';
+	} else echo '<p>No picks yet.</p>';
 	echo '<h2>Votes for the next mood</h2>';
 	if ( $tally ) {
 		echo '<ul>';
@@ -204,9 +231,9 @@ function clackies_admin() {
 	echo '<h2>Latest signups</h2>';
 	if ( ! $rows ) { echo '<p>Nobody yet. Try it yourself on the page.</p></div>'; return; }
 	if ( $total > 200 ) echo '<p>Showing the newest 200. The download has everyone.</p>';
-	echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Email</th><th>Vote</th><th>Signed up</th><th></th></tr></thead><tbody>';
+	echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Email</th><th>Would buy</th><th>Vote</th><th>Signed up</th><th></th></tr></thead><tbody>';
 	foreach ( $rows as $r ) {
-		echo '<tr><td>' . esc_html( $r->email ) . '</td><td>' . esc_html( $r->vote ) . '</td><td>' . esc_html( mysql2date( 'M j, Y g:i a', $r->created ) ) . '</td><td><form method="post" action="' . $post . '" onsubmit="return confirm(\'Delete this signup? This can’t be undone.\')"><input type="hidden" name="action" value="clackies_delete"><input type="hidden" name="id" value="' . (int) $r->id . '">';
+		echo '<tr><td>' . esc_html( $r->email ) . '</td><td>' . esc_html( isset( $sets[ $r->pick ] ) ? $sets[ $r->pick ][0] : '' ) . '</td><td>' . esc_html( $r->vote ) . '</td><td>' . esc_html( mysql2date( 'M j, Y g:i a', $r->created ) ) . '</td><td><form method="post" action="' . $post . '" onsubmit="return confirm(\'Delete this signup? This can’t be undone.\')"><input type="hidden" name="action" value="clackies_delete"><input type="hidden" name="id" value="' . (int) $r->id . '">';
 		wp_nonce_field( 'clackies_delete', '_wpnonce', true );
 		echo '<button class="button-link button-link-delete">Delete</button></form></td></tr>';
 	}
