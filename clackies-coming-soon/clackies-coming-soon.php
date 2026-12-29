@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Clackies Coming Soon
  * Description: Shows the Clackies coming-soon page as your home page and saves email signups and votes. See "Clackies" in the left menu.
- * Version: 1.5.0
+ * Version: 1.6.0
  * Update URI: https://github.com/clackies/clackies-coming-soon
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -10,7 +10,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-const CLACKIES_VERSION = '1.5.0';
+const CLACKIES_VERSION = '1.6.0';
 
 function clackies_table() { global $wpdb; return $wpdb->prefix . 'clackies_signups'; }
 
@@ -65,11 +65,74 @@ register_deactivation_hook( __FILE__, 'clackies_clear_cache' );
 /* Home page only. Posts, pages, shop and admin keep working as normal. */
 add_action( 'template_redirect', function () {
 	if ( ( ! is_front_page() && ! is_home() ) || is_feed() ) return;
+	if ( get_query_var( 'sitemap' ) || get_query_var( 'sitemap-stylesheet' ) ) return; // WordPress treats these as the home page.
 	status_header( 200 );
 	header( 'Content-Type: text/html; charset=utf-8' );
 	include __DIR__ . '/page.php';
 	exit;
 }, 0 );
+
+/* Guides: extra pages people can find on Google. The words live in the guides folder. */
+function clackies_guides() {
+	return array(
+		'fidget-keychain-for-adults' => array(
+			'nav'   => 'Fidget keychains for adults',
+			'title' => 'Fidget Keychains for Adults: How to Pick One | Clackies',
+			'desc'  => 'Clickers, spinners, sliders and noise makers compared: how loud each one is, what to check before you buy, and which suits your desk.',
+			'h1'    => 'Fidget keychains for adults',
+			'lead'  => 'How to pick one that clicks well, stays on your keys and doesn’t look like it came out of a cereal box.',
+			'bg'    => '#a6daf4',
+			'date'  => '2026-12-29',
+		),
+		'quiet-fidget-toys-for-work' => array(
+			'nav'   => 'Quiet fidget toys for work',
+			'title' => 'Quiet Fidget Toys for Work, Ranked by Noise | Clackies',
+			'desc'  => 'Which fidgets are safe in a meeting and which will get you a look. Eight kinds sorted from silent to loud, plus a ten-second noise test.',
+			'h1'    => 'Quiet fidget toys for work',
+			'lead'  => 'Sorted by how likely the next desk is to turn around.',
+			'bg'    => '#a4e2bf',
+			'date'  => '2026-12-29',
+		),
+		'funny-desk-gifts-for-coworkers' => array(
+			'nav'   => 'Funny desk gifts for coworkers',
+			'title' => 'Funny Desk Gifts for Coworkers, by Mood | Clackies',
+			'desc'  => 'Funny desk gift ideas sorted by the coworker you’re buying for, from the tired one to the one who is “fine”. With card lines you can steal.',
+			'h1'    => 'Funny desk gifts for coworkers',
+			'lead'  => 'Don’t shop by job title. Shop by the face they make at 9 a.m. on a Monday.',
+			'bg'    => '#ffb6cf',
+			'date'  => '2026-12-29',
+		),
+	);
+}
+function clackies_guide_links( $skip = '' ) {
+	$h = '';
+	foreach ( clackies_guides() as $slug => $g ) if ( $slug !== $skip ) $h .= '<a href="' . esc_url( home_url( "/$slug/" ) ) . '">' . esc_html( $g['nav'] ) . '</a>';
+	return '<nav class="glinks" aria-label="Guides">' . $h . '</nav>';
+}
+add_action( 'parse_request', function ( $wp ) {
+	$slug = trim( (string) $wp->request, '/' );
+	$all  = clackies_guides();
+	if ( ! isset( $all[ $slug ] ) ) return;
+	$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH );
+	if ( '/' !== substr( $path, -1 ) ) { wp_safe_redirect( home_url( "/$slug/" ), 301 ); exit; }
+	$guide = $all[ $slug ];
+	status_header( 200 );
+	header( 'Content-Type: text/html; charset=utf-8' );
+	include __DIR__ . '/guide.php';
+	exit;
+}, 0 );
+add_action( 'init', function () {
+	if ( ! class_exists( 'WP_Sitemaps_Provider' ) ) return;
+	wp_register_sitemap_provider( 'guides', new class extends WP_Sitemaps_Provider {
+		public function __construct() { $this->name = 'guides'; $this->object_type = 'guides'; }
+		public function get_url_list( $page_num, $object_subtype = '' ) {
+			$out = array();
+			foreach ( clackies_guides() as $slug => $g ) $out[] = array( 'loc' => home_url( "/$slug/" ), 'lastmod' => $g['date'] );
+			return $out;
+		}
+		public function get_max_num_pages( $object_subtype = '' ) { return 1; }
+	} );
+} );
 
 /* Clackies icon in browser tabs everywhere, unless you choose your own under Settings > General. */
 add_filter( 'get_site_icon_url', function ( $url, $size = 512 ) {
