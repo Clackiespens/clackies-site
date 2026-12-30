@@ -105,7 +105,17 @@ details p{padding:0 0 22px;font-size:18px;max-width:36em}
 footer .in{padding:40px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 32px}
 footer p{color:#e6d9ea;max-width:36em}
 .glinks{display:flex;flex-wrap:wrap;gap:4px 24px;flex-basis:100%}
-.glinks a{padding:10px 0}
+.glinks a,.glinks button{padding:10px 0}
+.glinks button{border:0;background:none;text-decoration:underline;cursor:pointer}
+.go{display:flex;flex-direction:column;align-items:flex-start;gap:14px;font-weight:700}
+.said{font-size:20px;min-height:30px}.said:empty{display:block}
+.cookies{position:fixed;z-index:20;right:16px;bottom:16px;width:min(400px,calc(100% - 32px));background:#fff;border:3px solid #35203f;border-radius:24px;padding:18px 20px}
+.cookies[hidden]{display:none}
+.cookies b{font:400 25px/1.1 Bagel,system-ui,sans-serif;display:block;margin-bottom:6px}
+.cookies p{font-size:16px;line-height:1.45}
+.cookies div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.cookies button{cursor:pointer;font-weight:700;min-height:48px;border-radius:99px;border:2px solid #35203f;background:#fff;color:#35203f}
+.cookies button:hover{background:#f6f0f9}
 .guide-hero .in{padding:56px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:32px 56px}
 .guide-hero h1{font-size:clamp(44px,6.6vw,84px)}
 .guide-hero .txt{flex:1 1 420px;min-width:0}

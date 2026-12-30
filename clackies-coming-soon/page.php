@@ -47,11 +47,11 @@ $form    = function ( $id, $label ) use ( $contact, $privacy ) { ?>
 </head>
 <body>
 <script>document.documentElement.className='js'</script>
-<p class="strip">Coming soon. The email list hears first.</p>
+<p class="strip"><?php echo CLACKIES_SIGNUP ? 'Coming soon. The email list hears first.' : 'Coming soon. We’re making them now.'; ?></p>
 <header id="bar"><div class="bar">
 <a class="logo" href="<?php echo esc_url( $home ); ?>"><img src="<?php echo $img( 'icon-512.png' ); ?>" alt="" width="512" height="512">clackies</a>
 <nav id="nav" aria-label="Main"><a href="#pen">The pen</a><a href="#moods">Moods</a><a href="#pocket">Keychains</a><a href="#sets">Sets</a><a href="#vote">Vote</a><a href="#questions">Questions</a></nav>
-<a class="btn cta" href="#email-top" data-join>Join the list</a>
+<?php if ( CLACKIES_SIGNUP ) : ?><a class="btn cta" href="#email-top" data-join>Join the list</a><?php else : ?><a class="btn cta" href="#sets">Pick a set</a><?php endif; ?>
 <button type="button" class="menu" id="menu" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#35203f" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 7h20M3 13h20M3 19h20"/></svg></button>
 </div></header>
 <div class="hero" id="hero">
@@ -60,7 +60,7 @@ $form    = function ( $id, $label ) use ( $contact, $privacy ) { ?>
 <h1>Which one are you today?</h1>
 <div class="moods" role="group" aria-label="Pick a mood"><?php foreach ( $moods as $id => $m ) : ?><button type="button" data-mood="<?php echo $id; ?>" aria-label="<?php echo esc_attr( $m[0] ); ?>" aria-pressed="<?php echo 'fine' === $id ? 'true' : 'false'; ?>"><img src="<?php echo $img( "top-$id.webp" ); ?>" alt="" width="639" height="630"></button><?php endforeach; ?></div>
 <div aria-live="polite"><p class="mood-name" id="mood-name"><?php echo esc_html( $moods['fine'][0] ); ?></p><p class="quote" id="quote"><?php echo esc_html( $moods['fine'][1] ); ?></p></div>
-<?php $form( 'email-top', 'Fidget pens and keychains with moods. Be first to get one.' ); ?>
+<?php if ( CLACKIES_SIGNUP ) $form( 'email-top', 'Fidget pens and keychains with moods. Be first to get one.' ); else echo '<div class="go"><p>Fidget pens and keychains with moods.</p><a class="btn cta" href="#sets">Which would you get?</a></div>'; ?>
 </div>
 <div class="show"><button type="button" class="clicker" id="clicker" aria-label="Click the pen"><?php echo $pen( '' ); ?></button><p class="count" id="count" aria-live="polite">Go on, click it</p></div>
 </main>
@@ -78,19 +78,20 @@ $form    = function ( $id, $label ) use ( $contact, $privacy ) { ?>
 <ul class="keys"><?php foreach ( $moods as $id => $m ) : ?><li><button type="button" data-key aria-label="<?php echo esc_attr( 'Click the ' . $m[0] . ' keychain' ); ?>"><img loading="lazy" src="<?php echo $img( "key-body-$id.webp" ); ?>" alt="" width="420" height="740"><img class="h" loading="lazy" src="<?php echo $img( "key-head-$id.webp" ); ?>" alt="" width="420" height="740"></button><h3><?php echo esc_html( $m[0] ); ?></h3></li><?php endforeach; ?></ul></div></section>
 <section id="sets"><div class="in"><div class="head"><h2>Which one would you get?</h2><p class="lead">Nothing’s for sale yet. Pick your favourite so we know what to make first.</p></div>
 <ul class="sets"><?php foreach ( clackies_sets() as $id => $x ) : ?><li><img loading="lazy" src="<?php echo $img( "set-$id.webp" ); ?>" alt="" width="1000" height="750"><h3><?php echo esc_html( $x[0] ); ?></h3><p class="price"><?php echo esc_html( $x[1] ); ?></p><p class="what"><?php echo esc_html( $x[2] ); ?></p><button type="button" aria-pressed="false" data-pick="<?php echo $id; ?>" data-name="<?php echo esc_attr( $x[0] ); ?>" aria-label="<?php echo esc_attr( "I’d get this: $x[0]" ); ?>">I’d get this</button></li><?php endforeach; ?></ul>
-<?php $form( 'email-set', 'Pick one, then add your email to count it.' ); ?>
+<?php if ( CLACKIES_SIGNUP ) $form( 'email-set', 'Pick one, then add your email to count it.' ); else echo '<p class="msg said" id="said-pick" role="status"></p>'; ?>
 <p class="fine" style="margin-top:10px">Planned prices in US dollars. They may change before launch.</p></div></section>
 <section class="yellow" id="vote"><div class="in cols">
 <div style="flex:1 1 320px;min-width:0"><h2>You pick the next one.</h2><p class="lead" style="margin-top:16px">Vote for the mood you’re in most. The winner gets made.</p></div>
 <div style="flex:1 1 420px;min-width:0"><div class="votes" role="group" aria-label="Vote for the next mood"><?php foreach ( clackies_votes() as $v ) echo '<button type="button" aria-pressed="false" data-vote="' . esc_attr( $v ) . '">' . esc_html( $v ) . '</button>'; ?></div>
-<?php $form( 'email-vote', 'Pick one, then add your email to count your vote.' ); ?></div>
+<?php if ( CLACKIES_SIGNUP ) $form( 'email-vote', 'Pick one, then add your email to count your vote.' ); else echo '<p class="msg said" id="said-vote" role="status"></p>'; ?></div>
 </div></section>
 <section id="questions"><div class="in cols"><h2 style="flex:1 1 260px;min-width:0">Fair questions.</h2><div style="flex:2 1 460px;min-width:0">
-<details open><summary>When can I get one?</summary><p>We’re still making them. People on the email list find out first.</p></details>
+<details open><summary>When can I get one?</summary><p><?php echo CLACKIES_SIGNUP ? 'We’re still making them. People on the email list find out first.' : 'We’re still making them. They’ll show up right here when they’re ready.'; ?></p></details>
 <details><summary>Will my coworkers hate me?</summary><p>The big click is loud. The twist is quieter and the slide is the quiet one. Choose wisely.</p></details>
 <details><summary>Is this for kids?</summary><p>No. The toppers are small parts, so keep them away from little ones. Clackies are for adults with inboxes.</p></details>
 </div></div></section>
 <footer class="dark"><div class="in"><p class="logo" style="color:#fff">clackies</p><p>Pictures show the design. Finished products may look a little different.<?php if ( $contact ) echo '<br>' . esc_html( $contact ); ?></p><?php echo clackies_guide_links(); ?></div></footer>
+<?php include __DIR__ . '/foot.php'; ?>
 <script>
 (function(){
 var M=<?php $j = array(); foreach ( $moods as $id => $m ) $j[ $id ] = array( 'n' => $m[0], 'q' => $m[1], 'c' => $m[2], 't' => html_entity_decode( $img( "top-$id.webp" ) ), 'b' => html_entity_decode( $img( "pen-$id.webp" ) ) ); echo wp_json_encode( $j, JSON_HEX_TAG | JSON_HEX_AMP ); ?>;
@@ -125,12 +126,13 @@ var pick='',pickName='';
 $('[data-pick]').forEach(function(b){b.onclick=function(){
 pick=b.dataset.pick;pickName=b.dataset.name;
 $('[data-pick]').forEach(function(x){x.setAttribute('aria-pressed',x===b);x.textContent=x===b?'Picked':'I’d get this';x.parentNode.classList.toggle('on',x===b)});
+if(id('said-pick')){clackies.tap('pick',pick,'said-pick',pickName+'. Good pick. We counted it.');return}
 var l=document.querySelector('label[for=email-set]'),q=l.getBoundingClientRect();
 l.textContent=pickName+'. Good pick. Add your email to count it.';
 if(q.top<90||q.bottom>innerHeight-120)l.scrollIntoView({block:'center'});
 }});
 var vote='';
-$('[data-vote]').forEach(function(b){b.onclick=function(){vote=b.dataset.vote;$('[data-vote]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});document.querySelector('label[for=email-vote]').textContent=vote+'. Same. Add your email to count your vote.'}});
+$('[data-vote]').forEach(function(b){b.onclick=function(){vote=b.dataset.vote;$('[data-vote]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});if(id('said-vote')){clackies.tap('vote',vote,'said-vote',vote+'. Same. We counted your vote.');return}document.querySelector('label[for=email-vote]').textContent=vote+'. Same. Add your email to count your vote.'}});
 $('[data-signup]').forEach(function(f){f.addEventListener('submit',function(e){
 e.preventDefault();var i=f.elements.email,m=f.querySelector('.msg'),b=f.querySelector('button');
 i.value=i.value.trim();m.textContent='';

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Clackies Coming Soon
  * Description: Shows the Clackies coming-soon page as your home page and saves email signups and votes. See "Clackies" in the left menu.
- * Version: 1.6.0
+ * Version: 1.7.0
  * Update URI: https://github.com/clackies/clackies-coming-soon
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -10,8 +10,14 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-const CLACKIES_VERSION = '1.6.0';
+const CLACKIES_VERSION = '1.7.0';
 
+/* Email signups are switched off for now. Change to true to bring the forms back (add a mailing address first). */
+const CLACKIES_SIGNUP = false;
+const CLACKIES_GA     = 'G-JHTSYVPR83'; // Google Analytics. Loads only after a visitor says yes.
+const CLACKIES_EMAIL  = 'clackiespens@gmail.com';
+
+function clackies_taps() { global $wpdb; return $wpdb->prefix . 'clackies_taps'; }
 function clackies_table() { global $wpdb; return $wpdb->prefix . 'clackies_signups'; }
 
 function clackies_votes() { return array( 'Hangry', 'Passive Aggressive', 'Socially Drained', 'Main Character', 'Monday' ); }
@@ -54,11 +60,21 @@ function clackies_activate() {
   PRIMARY KEY  (id),
   UNIQUE KEY email (email)
 ) $c;" );
-	update_option( 'clackies_db', 2 );
+	$p = clackies_taps();
+	dbDelta( "CREATE TABLE $p (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  token varchar(40) NOT NULL,
+  kind varchar(10) NOT NULL,
+  choice varchar(40) NOT NULL,
+  created datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY one_each (token,kind)
+) $c;" );
+	update_option( 'clackies_db', 3 );
 	clackies_clear_cache();
 }
 /* A one-click update doesn't re-activate the plugin, so bring the table up to date here. */
-add_action( 'init', function () { if ( (int) get_option( 'clackies_db' ) < 2 ) clackies_activate(); } );
+add_action( 'init', function () { if ( (int) get_option( 'clackies_db' ) < 3 ) clackies_activate(); } );
 register_activation_hook( __FILE__, 'clackies_activate' );
 register_deactivation_hook( __FILE__, 'clackies_clear_cache' );
 
@@ -107,11 +123,13 @@ function clackies_guides() {
 function clackies_guide_links( $skip = '' ) {
 	$h = '';
 	foreach ( clackies_guides() as $slug => $g ) if ( $slug !== $skip ) $h .= '<a href="' . esc_url( home_url( "/$slug/" ) ) . '">' . esc_html( $g['nav'] ) . '</a>';
-	return '<nav class="glinks" aria-label="Guides">' . $h . '</nav>';
+	return '<nav class="glinks" aria-label="More pages">' . $h . '<a href="' . esc_url( home_url( '/privacy/' ) ) . '">Privacy</a><button type="button" data-cookies>Cookie choices</button></nav>';
 }
 add_action( 'parse_request', function ( $wp ) {
 	$slug = trim( (string) $wp->request, '/' );
-	$all  = clackies_guides();
+	$all  = clackies_guides() + array(
+		'privacy' => array( 'nav' => 'Privacy', 'title' => 'Privacy | Clackies', 'desc' => 'What Clackies collects when you visit, why, and how to say no.', 'h1' => 'Privacy', 'lead' => 'Short, because we don’t collect much.', 'bg' => '#ffd763', 'date' => '2026-12-30' ),
+	);
 	if ( ! isset( $all[ $slug ] ) ) return;
 	$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH );
 	if ( '/' !== substr( $path, -1 ) ) { wp_safe_redirect( home_url( "/$slug/" ), 301 ); exit; }
@@ -148,9 +166,38 @@ add_action( 'rest_api_init', function () {
 		'permission_callback' => '__return_true',
 		'callback'            => 'clackies_signup',
 	) );
+	register_rest_route( 'clackies/v1', '/tap', array(
+		'methods'             => 'POST',
+		'permission_callback' => '__return_true',
+		'callback'            => 'clackies_tap',
+	) );
 } );
 
+function clackies_slow_down() {
+	$key  = 'clackies_' . substr( wp_hash( isset( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : '' ), 0, 20 );
+	$hits = (int) get_transient( $key );
+	if ( $hits >= 60 ) return true;
+	set_transient( $key, $hits + 1, HOUR_IN_SECONDS );
+	return false;
+}
+
+/* One tap on a set or a mood. The browser's random token lets people change their mind without being counted twice. */
+function clackies_tap( WP_REST_Request $r ) {
+	global $wpdb;
+	$kind   = (string) $r->get_param( 'kind' );
+	$choice = (string) $r->get_param( 'choice' );
+	$token  = (string) $r->get_param( 'token' );
+	$valid  = 'pick' === $kind ? array_keys( clackies_sets() ) : ( 'vote' === $kind ? clackies_votes() : array() );
+	if ( ! in_array( $choice, $valid, true ) || ! preg_match( '/^[a-z0-9]{16,40}$/', $token ) ) return new WP_Error( 'bad_tap', 'That didn’t save.', array( 'status' => 400 ) );
+	if ( clackies_slow_down() ) return new WP_Error( 'slow_down', 'That’s a lot of taps. Try again in an hour.', array( 'status' => 429 ) );
+	$t    = clackies_taps();
+	$done = $wpdb->query( $wpdb->prepare( "INSERT INTO $t (token, kind, choice, created) VALUES (%s, %s, %s, %s) ON DUPLICATE KEY UPDATE choice = VALUES(choice)", $token, $kind, $choice, current_time( 'mysql' ) ) );
+	if ( false === $done ) return new WP_Error( 'not_saved', 'That didn’t save. Please try again.', array( 'status' => 500 ) );
+	return array( 'ok' => true );
+}
+
 function clackies_signup( WP_REST_Request $r ) {
+	if ( ! CLACKIES_SIGNUP ) return new WP_Error( 'closed', 'Signups are closed right now.', array( 'status' => 403 ) );
 	global $wpdb;
 	$ok = array( 'ok' => true );
 	if ( '' !== (string) $r->get_param( 'website' ) ) return $ok; // Hidden field: only bots fill it in.
@@ -262,17 +309,20 @@ function clackies_admin() {
 	$t     = clackies_table();
 	$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $t" );
 	$rows  = $wpdb->get_results( "SELECT * FROM $t ORDER BY id DESC LIMIT 200" );
-	$tally = $wpdb->get_results( "SELECT vote, COUNT(*) AS n FROM $t WHERE vote <> '' GROUP BY vote ORDER BY n DESC" );
+	$p     = clackies_taps();
+	$tally = $wpdb->get_results( "SELECT vote, COUNT(*) AS n FROM (SELECT vote FROM $t WHERE vote <> '' UNION ALL SELECT choice AS vote FROM $p WHERE kind = 'vote') x GROUP BY vote ORDER BY n DESC" );
 	$post  = esc_url( admin_url( 'admin-post.php' ) );
 	$done  = isset( $_GET['done'] ) ? $_GET['done'] : '';
-	echo '<div class="wrap"><h1>Clackies signups</h1>';
+	$show  = CLACKIES_SIGNUP || $total; // Hide the email parts while signups are off and nobody is on the list.
+	echo '<div class="wrap"><h1>Clackies</h1>';
 	if ( 'saved' === $done ) echo '<div class="notice notice-success"><p>Saved.</p></div>';
 	if ( 'badrepo' === $done ) echo '<div class="notice notice-error"><p>That doesn’t look like a GitHub project. Use the form yourname/project.</p></div>';
 	if ( 'deleted' === $done ) echo '<div class="notice notice-success"><p>Signup deleted.</p></div>';
-	echo '<p style="font-size:16px"><strong>' . esc_html( number_format_i18n( $total ) ) . '</strong> ' . ( 1 === $total ? 'person' : 'people' ) . ' on the list. <a href="' . esc_url( home_url( '/' ) ) . '">See the page</a></p>';
+	if ( ! $show ) echo '<p style="font-size:16px">Email signups are off. People can still tap what they’d buy and vote. <a href="' . esc_url( home_url( '/' ) ) . '">See the page</a></p>';
+	else echo '<p style="font-size:16px"><strong>' . esc_html( number_format_i18n( $total ) ) . '</strong> ' . ( 1 === $total ? 'person' : 'people' ) . ' on the list. <a href="' . esc_url( home_url( '/' ) ) . '">See the page</a></p>';
 	if ( $total ) echo '<p><a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=clackies_csv' ), 'clackies_csv' ) ) . '">Download as a spreadsheet (CSV)</a></p>';
 	$sets  = clackies_sets();
-	$picks = $wpdb->get_results( "SELECT pick, COUNT(*) AS n FROM $t WHERE pick <> '' GROUP BY pick ORDER BY n DESC" );
+	$picks = $wpdb->get_results( "SELECT pick, COUNT(*) AS n FROM (SELECT pick FROM $t WHERE pick <> '' UNION ALL SELECT choice AS pick FROM $p WHERE kind = 'pick') x GROUP BY pick ORDER BY n DESC" );
 	echo '<h2>What people would buy</h2>';
 	if ( $picks ) {
 		echo '<ul>';
@@ -285,12 +335,16 @@ function clackies_admin() {
 		foreach ( $tally as $v ) echo '<li>' . esc_html( $v->vote ) . ': <strong>' . (int) $v->n . '</strong></li>';
 		echo '</ul>';
 	} else echo '<p>No votes yet.</p>';
+	if ( $show ) {
 	echo '<h2>Business name and mailing address</h2><form method="post" action="' . $post . '"><input type="hidden" name="action" value="clackies_save">';
 	wp_nonce_field( 'clackies_save' );
 	echo '<p><label for="contact">Shown under the signup form and at the bottom of the page. Leave it blank to show nothing.</label></p><p><input id="contact" name="contact" class="large-text" style="max-width:640px" value="' . esc_attr( get_option( 'clackies_contact', '' ) ) . '"></p><p><button class="button">Save</button></p></form>';
+	}
 	echo '<h2>Site updates</h2><form method="post" action="' . $post . '"><input type="hidden" name="action" value="clackies_repo">';
 	wp_nonce_field( 'clackies_repo' );
 	echo '<p><label for="repo">GitHub project that new versions come from, like <code>yourname/clackies-site</code>. Whoever controls it can change this site, so only use your own.</label></p><p><input id="repo" name="repo" class="regular-text" value="' . esc_attr( clackies_repo() ) . '"></p><p><button class="button">Save</button> <a href="' . esc_url( self_admin_url( 'update-core.php?force-check=1' ) ) . '">Check for updates</a></p></form>';
+	echo '<h2>Visitors</h2><p>See <a href="https://analytics.google.com/">Google Analytics</a>. It counts people who say yes to cookies, and skips you while you’re signed in here.</p>';
+	if ( ! $show ) { echo '</div>'; return; }
 	echo '<h2>Latest signups</h2>';
 	if ( ! $rows ) { echo '<p>Nobody yet. Try it yourself on the page.</p></div>'; return; }
 	if ( $total > 200 ) echo '<p>Showing the newest 200. The download has everyone.</p>';
