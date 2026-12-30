@@ -1,6 +1,6 @@
 <?php if ( ! defined( 'ABSPATH' ) ) exit;
 $hero = null; ?>
-<div class="short"><p><strong>Short answer:</strong> we count visits if you say yes, and we count what you tap. We don’t ask for your name or email, we don’t show ads, and we don’t sell anything about you.</p></div>
+<div class="short"><p><strong>Short answer:</strong> we count visits if you say yes, and we count what you tap. The site doesn’t ask for your name or email, we don’t show ads, and we don’t sell anything about you.</p></div>
 
 <h2>Who we are</h2>
 <p>This site is run by Clackies, based in Canada. For anything about privacy, email <a href="mailto:<?php echo esc_attr( CLACKIES_EMAIL ); ?>"><?php echo esc_html( CLACKIES_EMAIL ); ?></a>.</p>
@@ -11,6 +11,8 @@ $hero = null; ?>
 <p>Google handles this information for us and may store it outside your country, including in the United States. Detailed visit records are deleted after 14 months at most. Here’s <a href="https://policies.google.com/technologies/partner-sites">how Google uses it</a>.</p>
 <h3>Sets and moods you tap</h3>
 <p>When you tap “I’d get this” or vote for a mood, we save your choice, the date and a random code. The code isn’t linked to your name. It’s kept in your browser so you can change your mind without being counted twice.</p>
+<h3>If you joined our email list</h3>
+<p>We had a signup form for a few days in December 2026. If you used it, we have your email, the date and anything you picked. We only use it to tell you about Clackies, and we’ll delete it if you ask.</p>
 <h3>What keeps the site running</h3>
 <p>To stop spam, we keep a scrambled code made from your internet address for about an hour after you tap. Our website host, SiteGround, also keeps normal server records, such as internet addresses, for security.</p>
 
@@ -26,4 +28,4 @@ $hero = null; ?>
 <p>Clackies are for adults, and this site isn’t meant for children.</p>
 
 <h2>Changes</h2>
-<p>If we start collecting something new, such as emails or orders, we’ll update this page first. Last updated December 30, 2026.</p>
+<p>If we start collecting something new, such as orders, we’ll update this page first. Last updated December 30, 2026.</p>

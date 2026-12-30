@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Clackies Coming Soon
  * Description: Shows the Clackies coming-soon page as your home page and saves email signups and votes. See "Clackies" in the left menu.
- * Version: 1.7.0
+ * Version: 1.7.1
  * Update URI: https://github.com/clackies/clackies-coming-soon
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -10,7 +10,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-const CLACKIES_VERSION = '1.7.0';
+const CLACKIES_VERSION = '1.7.1';
 
 /* Email signups are switched off for now. Change to true to bring the forms back (add a mailing address first). */
 const CLACKIES_SIGNUP = false;
