@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Clackies Coming Soon
  * Description: Shows the Clackies coming-soon page as your home page and saves email signups and votes. See "Clackies" in the left menu.
- * Version: 1.7.1
+ * Version: 1.8.0
  * Update URI: https://github.com/clackies/clackies-coming-soon
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -10,7 +10,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-const CLACKIES_VERSION = '1.7.1';
+const CLACKIES_VERSION = '1.8.0';
 
 /* Email signups are switched off for now. Change to true to bring the forms back (add a mailing address first). */
 const CLACKIES_SIGNUP = false;
@@ -91,6 +91,15 @@ add_action( 'template_redirect', function () {
 /* Guides: extra pages people can find on Google. The words live in the guides folder. */
 function clackies_guides() {
 	return array(
+		'fidget-pen-for-adults' => array(
+			'nav'   => 'Fidget pens for adults',
+			'title' => 'Fidget Pen for Adults: How to Pick One | Clackies',
+			'desc'  => 'Spinner, bolt action, switch or magnetic? How loud each fidget pen is, which suits your habit, and the refill mix-up to check before you buy.',
+			'h1'    => 'Fidget pens for adults',
+			'lead'  => 'How to pick one that’s fun to click and still works as a pen.',
+			'bg'    => '#cbb9ff',
+			'date'  => '2026-12-31',
+		),
 		'fidget-keychain-for-adults' => array(
 			'nav'   => 'Fidget keychains for adults',
 			'title' => 'Fidget Keychains for Adults: How to Pick One | Clackies',

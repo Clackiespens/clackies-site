@@ -39,4 +39,4 @@ $hero = function () use ( $keys ) { $keys( array( 'overthinking', 'overit', 'caf
 
 <h2>What we’re making</h2>
 <p>We’re designing <a href="<?php echo esc_url( $home . '#pen' ); ?>">a pen with three fidgets</a>: a loud push, a softer twist, and a quiet slide for meetings. Our <a href="<?php echo esc_url( $home . '#pocket' ); ?>">keychains</a> are the loud ones. Neither is on sale yet.</p>
-<p>If you want the click anyway, here’s <a href="<?php echo esc_url( home_url( '/fidget-keychain-for-adults/' ) ); ?>">how to pick a fidget keychain</a>.</p>
+<p>If you want the click anyway, here’s <a href="<?php echo esc_url( home_url( '/fidget-keychain-for-adults/' ) ); ?>">how to pick a fidget keychain</a> or <a href="<?php echo esc_url( home_url( '/fidget-pen-for-adults/' ) ); ?>">a fidget pen</a>.</p>

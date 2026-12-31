@@ -121,6 +121,7 @@ footer p{color:#e6d9ea;max-width:36em}
 .guide-hero .txt{flex:1 1 420px;min-width:0}
 .guide-hero .pic{flex:1 1 340px;min-width:0;max-width:520px}
 .guide-hero .pic>img{width:100%;border-radius:28px}
+.pens{display:flex;justify-content:center;gap:clamp(20px,4vw,44px)}.pens .pen{width:clamp(66px,8vw,92px)}
 .trio{display:flex;gap:8px}.trio .keys{flex-wrap:nowrap;width:100%}
 .trio .keys li{flex:1 1 0}
 .prose{max-width:720px;margin:0 auto;padding:64px 24px 72px;font-size:18px;line-height:1.6}
